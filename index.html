@@ -1070,7 +1070,8 @@ footer {
 /* 3D hero background */
 .hero-3d { position:absolute; top:50%; left:50%; width:110%; height:120%; transform:translate(-50%,-50%); z-index:0; opacity:.9; }
 .hero-3d canvas { width:100% !important; height:100% !important; display:block; }
-@media (max-width: 900px) { .hero-3d { width:140%; height:100%; opacity:.35; } }
+@media (max-width: 900px) { .hero-3d { width:160%; height:100%; top:40%; opacity:.5; } }
+@media (max-width: 480px) { .hero-3d { width:200%; height:80%; top:45%; opacity:.4; } }
 /* contact form status */
 .form-status { min-height:20px; font-size:14px; margin-top:4px; }
 </style>
@@ -1753,7 +1754,9 @@ document.getElementById('contactForm').addEventListener('submit', async e => {
     new THREE.MeshBasicMaterial({ color: 0x15151f }));
   monitor.add(body);
   monitor.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(3.4, 2.25, 0.14)),
-    new THREE.LineBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.8 })));
+    new THREE.LineBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.9 })));
+  const bezel = new THREE.Mesh(new THREE.BoxGeometry(3.3, 2.15, 0.16), new THREE.MeshBasicMaterial({ color: 0x1d1d2b }));
+  monitor.add(bezel);
 
   // screen with a live code editor drawn to a canvas
   const sc = document.createElement('canvas');
@@ -1775,6 +1778,28 @@ document.getElementById('contactForm').addEventListener('submit', async e => {
   monitor.add(base);
   monitor.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.6, 0.1, 0.8)),
     new THREE.LineBasicMaterial({ color: CYAN, transparent: true, opacity: 0.5 })));
+
+  // soft shadow on the floor under the desk
+  const grad = (c1, c2) => {
+    const g = document.createElement('canvas'); g.width = g.height = 256;
+    const gx = g.getContext('2d');
+    const rg = gx.createRadialGradient(128, 128, 0, 128, 128, 128);
+    rg.addColorStop(0, c1); rg.addColorStop(1, c2);
+    gx.fillStyle = rg; gx.fillRect(0, 0, 256, 256);
+    const t = new THREE.CanvasTexture(g);
+    return t;
+  };
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 2.2),
+    new THREE.MeshBasicMaterial({ map: grad('rgba(0,0,0,0.75)', 'rgba(0,0,0,0)'), transparent: true, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.set(0, -2.7, 0.2);
+  rig.add(shadow);
+
+  // warm glow behind the screen, so the monitor reads as lit from inside
+  const screenGlow = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 3.6),
+    new THREE.MeshBasicMaterial({ map: grad('rgba(71,200,255,0.35)', 'rgba(71,200,255,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  screenGlow.position.z = -0.25;
+  monitor.add(screenGlow);
 
   // glow halo behind the monitor
   const halo = new THREE.Mesh(new THREE.RingGeometry(2.4, 2.46, 96),
@@ -1882,6 +1907,8 @@ document.getElementById('contactForm').addEventListener('submit', async e => {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    // on portrait screens pull the camera back so the whole desk and the floating symbols fit
+    camera.position.z = camera.aspect < 1 ? Math.min(16, 9.5 / camera.aspect * 0.8) : 9.5;
     camera.updateProjectionMatrix();
   }
   resize();
@@ -1931,6 +1958,7 @@ document.getElementById('contactForm').addEventListener('submit', async e => {
       const u = sp.userData;
       const a = u.ang + t * u.spd * speed;
       sp.position.set(Math.cos(a) * u.r, u.y + Math.sin(t * 0.8 + u.ang) * 0.3, Math.sin(a) * u.r * 0.6 - 0.5);
+      sp.material.opacity = 0.45 + 0.45 * ((Math.sin(a) + 1) / 2);
     });
 
     renderer.render(scene, camera);
