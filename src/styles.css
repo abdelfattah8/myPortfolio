@@ -983,8 +983,6 @@ footer {
 ═══════════════════════════════════════ */
 @media (max-width: 1024px) {
   .hero-inner { grid-template-columns: 1fr; }
-  .hero-right { order: -1; margin: -40px 0 -10px; }
-  .hero-right .hero-card { display: none; }
   .about-grid { grid-template-columns: 1fr; gap: 40px; }
   .contact-inner { grid-template-columns: 1fr; gap: 40px; }
 
@@ -1058,9 +1056,10 @@ footer {
   section { padding: 56px 0; }
 }
 /* 3D hero background */
-.hero-3d { position:relative; width:calc(100% + 60px); margin-left:-60px; height:480px; margin-bottom:-28px; }
+.hero-3d { position:absolute; inset:0; z-index:0; }
+.hero-shade { position:absolute; inset:0; z-index:0; pointer-events:none; background: linear-gradient(90deg, rgba(10,10,15,0.72) 0%, rgba(10,10,15,0.45) 32%, rgba(10,10,15,0) 55%); }
+.hero-right { display:none; }
 .hero-3d canvas { width:100% !important; height:100% !important; display:block; }
-@media (max-width: 1024px) { .hero-3d { width:100%; margin-left:0; height:380px; margin-bottom:0; } }
-@media (max-width: 480px) { .hero-3d { height:300px; } }
+@media (max-width: 1024px) { .hero-shade { background: linear-gradient(180deg, rgba(10,10,15,0) 0%, rgba(10,10,15,0.15) 30%, rgba(10,10,15,0.6) 55%, rgba(10,10,15,0.75) 100%); } }
 /* contact form status */
 .form-status { min-height:20px; font-size:14px; margin-top:4px; }

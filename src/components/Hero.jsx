@@ -12,6 +12,8 @@ export default function Hero() {
       <div className="hero-grid"></div>
       <div className="hero-blob1"></div>
       <div className="hero-blob2"></div>
+      <div className="hero-3d" ref={hostRef} aria-hidden="true"></div>
+      <div className="hero-shade" aria-hidden="true"></div>
   
       <div className="container hero-inner">
 
@@ -38,7 +40,6 @@ export default function Hero() {
         </div>
 
         <div className="hero-right">
-          <div className="hero-3d" ref={hostRef} aria-hidden="true"></div>
           <div className="hero-card">
             <p className="hero-card-title">Tech Stack</p>
             <div className="skill-chips">

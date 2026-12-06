@@ -143,8 +143,10 @@ function initWorkstation(host, THREE) {
   const techs = [
     ['React', 'frontend', '#61dafb'], ['Python', 'backend', '#ffd43b'], ['Odoo', 'ERP', '#c77dce'],
     ['JS', 'ES2023', '#f7df1e'], ['Firebase', 'cloud', '#ffa000'], ['Git', 'version control', '#f05032'],
+    ['Node.js', 'runtime', '#68a063'], ['SQL', 'PostgreSQL', '#4fa3e0'], ['HTML/CSS', 'layout', '#e44d26'],
+    ['Playwright', 'testing', '#2ead33'],
   ];
-  const tileGlass = new THREE.MeshStandardMaterial({ color: 0x16161f, metalness: 0.6, roughness: 0.25, transparent: true, opacity: 0.9 });
+  const tileGlass = new THREE.MeshStandardMaterial({ color: 0x16161f, metalness: 0.6, roughness: 0.25, transparent: true, opacity: 0.75 });
   const tiles = techs.map(([name, sub, col], i) => {
     const c = document.createElement('canvas'); c.width = c.height = 256;
     const x = c.getContext('2d');
@@ -152,7 +154,7 @@ function initWorkstation(host, THREE) {
     x.strokeStyle = col; x.lineWidth = 8; x.strokeRect(10, 10, 236, 236);
     x.fillStyle = col; x.beginPath(); x.arc(52, 52, 13, 0, Math.PI * 2); x.fill();
     x.textAlign = 'center';
-    x.fillStyle = '#f2f2f7'; x.font = `bold ${name.length > 5 ? 50 : 64}px Outfit, Arial, sans-serif`;
+    x.fillStyle = '#f2f2f7'; x.font = `bold ${name.length > 7 ? 40 : name.length > 5 ? 48 : 64}px Outfit, Arial, sans-serif`;
     x.fillText(name, 128, 150);
     x.fillStyle = col; x.font = '26px monospace';
     x.fillText(sub, 128, 200);
@@ -163,16 +165,16 @@ function initWorkstation(host, THREE) {
       new THREE.MeshBasicMaterial({ map: asColor(new THREE.CanvasTexture(c)), transparent: true, toneMapped: false }));
     face.position.z = 0.075;
     tile.add(face);
-    tile.userData = { ang: (i / techs.length) * Math.PI * 2, h: 0.9 + (i % 3) * 0.6, spd: 0.16, face };
+    tile.userData = { ang: (i / techs.length) * Math.PI * 2, lane: ((i * 7) % techs.length) / (techs.length - 1), spd: 0.11, face };
     root.add(tile);
     return tile;
   });
 
   // ── drifting particles ──
-  const N = 180, pos = new Float32Array(N * 3), vel = new Float32Array(N);
+  const N = 320, pos = new Float32Array(N * 3), vel = new Float32Array(N);
   for (let i = 0; i < N; i++) {
-    pos[i * 3] = (Math.random() - 0.5) * 9;
-    pos[i * 3 + 1] = Math.random() * 4.5;
+    pos[i * 3] = (Math.random() - 0.5) * 16;
+    pos[i * 3 + 1] = Math.random() * 9 - 3.5;
     pos[i * 3 + 2] = (Math.random() - 0.5) * 6 - 0.5;
     vel[i] = 0.12 + Math.random() * 0.25;
   }
@@ -265,16 +267,41 @@ function initWorkstation(host, THREE) {
   }
 
   // ── sizing ──
+  const L = { offsetX: 0, orbitX: 2.3, orbitZ: 2.0, hMin: 0.6, hMax: 2.4, tile: 1 };
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    // keep the laptop and the orbiting tiles (half-width ~2.85) in frame at any aspect
-    const dist = Math.max(8.4, 2.85 / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect));
-    camera.position.set(0, 3.0, dist);
+    const aspect = w / h;
+    camera.aspect = aspect;
+    const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    let dist, lookY;
+    if (aspect >= 1.1) {
+      // laptop takes ~44% of the width, sits in the right half
+      const visibleW = 3.6 / 0.38;
+      dist = Math.max(7.2, visibleW / (2 * tanHalf * aspect));
+      const vw = 2 * dist * tanHalf * aspect, vh = 2 * dist * tanHalf;
+      L.offsetX = vw * 0.2;
+      L.orbitX = vw * 0.44; L.orbitZ = 1.7;
+      L.hMin = 1.15 - vh * 0.38; L.hMax = 1.15 + vh * 0.36;
+      L.tile = 0.82;
+      lookY = 1.15;
+    } else {
+      // laptop fills ~82% of the width near the top; tiles fall behind the text below
+      const visibleW = 3.6 / 0.82;
+      dist = visibleW / (2 * tanHalf * aspect);
+      const vh = 2 * dist * tanHalf, vw = vh * aspect;
+      L.offsetX = 0;
+      L.orbitX = vw * 0.42; L.orbitZ = 1.8;
+      lookY = 1.15 - vh * 0.2;
+      L.hMin = lookY - vh * 0.42; L.hMax = 1.15 + vh * 0.12;
+      L.tile = 0.8;
+    }
+    camera.position.set(0, 3.0 + (lookY - 1.15), dist);
+    lookAt.set(0, lookY, 0);
     camera.lookAt(lookAt);
     camera.updateProjectionMatrix();
+    root.position.x = L.offsetX;
   }
   resize();
   on(window, 'resize', resize);
@@ -332,11 +359,12 @@ function initWorkstation(host, THREE) {
 
     // camera-ish motion: follow the mouse, gentle sway
     const sway = reduceMotion ? 0 : Math.sin(t * 0.35) * 0.12;
-    rotY += ((-0.35 + mx * 0.6 + sway) - rotY) * 0.05;
+    rotY += ((-0.38 + mx * 0.45 + sway) - rotY) * 0.05;
     rotX += ((my * 0.12) - rotX) * 0.05;
     root.rotation.y = rotY;
     root.rotation.x = rotX;
     root.position.y = reduceMotion ? 0 : Math.sin(t * 0.9) * 0.05;
+    root.position.x = L.offsetX;
 
     const s = reduceMotion ? 1 : 0.85 + 0.15 * ease(t / 1.2);
     root.scale.setScalar(s);
@@ -347,17 +375,18 @@ function initWorkstation(host, THREE) {
     tiles.forEach((tile, i) => {
       const u = tile.userData;
       const a = u.ang + (reduceMotion ? 0 : t * u.spd);
-      tile.position.set(Math.cos(a) * 2.3, u.h + Math.sin(t * 1.2 + i) * 0.1, Math.sin(a) * 2.0 - 0.1);
+      tile.position.set(Math.cos(a) * L.orbitX - L.offsetX * 0.55, L.hMin + u.lane * (L.hMax - L.hMin) + Math.sin(t * 1.2 + i) * 0.1, Math.sin(a) * L.orbitZ - 1.1);
+      tile.scale.setScalar(L.tile);
       tile.lookAt(camera.position);
       tile.rotation.z += Math.sin(t + i) * 0.08;
       const front = (Math.sin(a) + 1) / 2;
-      u.face.material.opacity = 0.35 + 0.65 * front;
+      u.face.material.opacity = 0.3 + 0.55 * front;
     });
 
     if (!reduceMotion) {
       for (let i = 0; i < N; i++) {
         pos[i * 3 + 1] += vel[i] * dt;
-        if (pos[i * 3 + 1] > 4.5) pos[i * 3 + 1] = 0;
+        if (pos[i * 3 + 1] > 5.5) pos[i * 3 + 1] = -3.5;
       }
       pGeo.attributes.position.needsUpdate = true;
     }
