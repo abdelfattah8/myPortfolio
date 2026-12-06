@@ -74,7 +74,7 @@ body::before {
 }
 
 /* ── Container ── */
-.container { width: min(92%, 1200px); margin-inline: auto; }
+.container { width: min(92%, 1400px); margin-inline: auto; }
 
 /* ── Scrollbar ── */
 ::-webkit-scrollbar { width: 4px; }
@@ -1068,9 +1068,13 @@ footer {
 /* 3D hero background */
 .hero-3d { position:absolute; inset:0; z-index:0; }
 .hero-shade { position:absolute; inset:0; z-index:0; pointer-events:none; background: linear-gradient(90deg, rgba(10,10,15,0.72) 0%, rgba(10,10,15,0.45) 32%, rgba(10,10,15,0) 55%); }
-.hero-right { display:none; }
+.contact-card { margin-bottom: 28px; }
 .hero-3d canvas { width:100% !important; height:100% !important; display:block; }
-@media (max-width: 1024px) { .hero-shade { background: linear-gradient(180deg, rgba(10,10,15,0) 0%, rgba(10,10,15,0.15) 30%, rgba(10,10,15,0.6) 55%, rgba(10,10,15,0.75) 100%); } }
+@media (max-width: 1024px) {
+  .hero-shade { background: linear-gradient(180deg, rgba(10,10,15,0) 0%, rgba(10,10,15,0) 22%, rgba(10,10,15,0.55) 45%, rgba(10,10,15,0.75) 100%); }
+  .hero-inner { padding-top: 28vw; }
+}
+@media (max-width: 560px) { .hero-inner { padding-top: 34vw; } }
 /* contact form status */
 .form-status { min-height:20px; font-size:14px; margin-top:4px; }
 </style>
@@ -1134,38 +1138,6 @@ footer {
       </div>
     </div>
 
-    <div class="hero-right">
-      <div class="hero-card">
-        <p class="hero-card-title">Tech Stack</p>
-        <div class="skill-chips">
-          <span class="chip hl">React</span>
-          <span class="chip hl">Python</span>
-          <span class="chip hl">Odoo ERP</span>
-          <span class="chip hl">Firebase</span>
-          <span class="chip">JavaScript</span>
-          <span class="chip">Playwright</span>
-          <span class="chip">Vercel CI/CD</span>
-          <span class="chip">Bootstrap</span>
-          <span class="chip">HTML5</span>
-          <span class="chip">CSS3</span>
-          <span class="chip">Git</span>
-        </div>
-        <div class="hero-stats">
-          <div class="stat-item">
-            <div class="stat-num">1+</div>
-            <div class="stat-label">Yr Experience</div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-num">8+</div>
-            <div class="stat-label">Projects</div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-num">2</div>
-            <div class="stat-label">Live Sites</div>
-          </div>
-        </div>
-      </div>
-    </div>
 
   </div>
 </section>
@@ -1592,6 +1564,36 @@ footer {
       </div>
 
       <div class="reveal">
+        <div class="hero-card contact-card">
+          <p class="hero-card-title">Tech Stack</p>
+          <div class="skill-chips">
+            <span class="chip hl">React</span>
+            <span class="chip hl">Python</span>
+            <span class="chip hl">Odoo ERP</span>
+            <span class="chip hl">Firebase</span>
+            <span class="chip">JavaScript</span>
+            <span class="chip">Playwright</span>
+            <span class="chip">Vercel CI/CD</span>
+            <span class="chip">Bootstrap</span>
+            <span class="chip">HTML5</span>
+            <span class="chip">CSS3</span>
+            <span class="chip">Git</span>
+          </div>
+          <div class="hero-stats">
+            <div class="stat-item">
+              <div class="stat-num">1+</div>
+              <div class="stat-label">Yr Experience</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-num">8+</div>
+              <div class="stat-label">Projects</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-num">2</div>
+              <div class="stat-label">Live Sites</div>
+            </div>
+          </div>
+        </div>
         <form class="contact-form" id="contactForm">
           <div class="form-field">
             <label>Your Name</label>
@@ -2017,14 +2019,17 @@ function initWorkstation(host, THREE) {
       L.tile = 0.82;
       lookY = 1.15;
     } else {
-      // laptop fills ~82% of the width near the top; tiles fall behind the text below
-      const visibleW = 3.6 / 0.82;
+      // tall screens: laptop at the top (~74% of the width on phones, ~56% on tablets),
+      // the hero text starts over its lower half, tiles fall behind the text below
+      const frac = w < 560 ? 0.74 : 0.56;
+      const visibleW = 3.6 / frac;
       dist = visibleW / (2 * tanHalf * aspect);
       const vh = 2 * dist * tanHalf, vw = vh * aspect;
+      const lapPx = 0.7 * frac * w, yc = 64 + lapPx / 2;
+      lookY = 1.0 - (h / 2 - yc) * (vh / h);
       L.offsetX = 0;
-      L.orbitX = vw * 0.42; L.orbitZ = 1.8;
-      lookY = 1.15 - vh * 0.2;
-      L.hMin = lookY - vh * 0.42; L.hMax = 1.15 + vh * 0.12;
+      L.orbitX = vw * 0.42; L.orbitZ = 1.6;
+      L.hMin = lookY - vh * 0.45; L.hMax = lookY + vh * 0.4;
       L.tile = 0.8;
     }
     camera.position.set(0, 3.0 + (lookY - 1.15), dist);
