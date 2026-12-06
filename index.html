@@ -1627,7 +1627,7 @@ footer {
   </div>
 </footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r160/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 // ── Custom Cursor ──
 const cursor = document.getElementById('cursor');
@@ -1732,6 +1732,7 @@ document.getElementById('contactForm').addEventListener('submit', async e => {
 (function () {
   const host = document.getElementById('hero3d');
   if (!host || !window.THREE) return;
+  if (!THREE.WebGLRenderer) return;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ACCENT = '#e8ff47', CYAN = '#47c8ff', BG = '#0d0d14', MUTED = '#6b6b7a';
 
@@ -1759,7 +1760,7 @@ document.getElementById('contactForm').addEventListener('submit', async e => {
   sc.width = 1024; sc.height = 640;
   const sx = sc.getContext('2d');
   const screenTex = new THREE.CanvasTexture(sc);
-  screenTex.colorSpace = THREE.SRGBColorSpace;
+  if ('SRGBColorSpace' in THREE) screenTex.colorSpace = THREE.SRGBColorSpace;
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 1.95),
     new THREE.MeshBasicMaterial({ map: screenTex }));
   screen.position.z = 0.08;
@@ -1807,7 +1808,7 @@ document.getElementById('contactForm').addEventListener('submit', async e => {
     x.fillStyle = i % 3 === 0 ? ACCENT : (i % 3 === 1 ? CYAN : MUTED);
     x.fillText(txt, 128, 64);
     const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
+    if ('SRGBColorSpace' in THREE) t.colorSpace = THREE.SRGBColorSpace;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, opacity: 0.85, depthWrite: false }));
     const ang = (i / symbols.length) * Math.PI * 2;
     sp.userData = { ang, r: 3.6 + (i % 3) * 0.5, y: Math.sin(i * 1.7) * 1.6, spd: 0.12 + (i % 4) * 0.04 };
