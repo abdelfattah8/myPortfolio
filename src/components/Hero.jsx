@@ -39,38 +39,6 @@ export default function Hero() {
           </div>
         </div>
 
-        <div className="hero-right">
-          <div className="hero-card">
-            <p className="hero-card-title">Tech Stack</p>
-            <div className="skill-chips">
-              <span className="chip hl">React</span>
-              <span className="chip hl">Python</span>
-              <span className="chip hl">Odoo ERP</span>
-              <span className="chip hl">Firebase</span>
-              <span className="chip">JavaScript</span>
-              <span className="chip">Playwright</span>
-              <span className="chip">Vercel CI/CD</span>
-              <span className="chip">Bootstrap</span>
-              <span className="chip">HTML5</span>
-              <span className="chip">CSS3</span>
-              <span className="chip">Git</span>
-            </div>
-            <div className="hero-stats">
-              <div className="stat-item">
-                <div className="stat-num">1+</div>
-                <div className="stat-label">Yr Experience</div>
-              </div>
-              <div className="stat-item">
-                <div className="stat-num">8+</div>
-                <div className="stat-label">Projects</div>
-              </div>
-              <div className="stat-item">
-                <div className="stat-num">2</div>
-                <div className="stat-label">Live Sites</div>
-              </div>
-            </div>
-          </div>
-        </div>
 
       </div>
     </section>

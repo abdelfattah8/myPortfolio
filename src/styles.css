@@ -64,7 +64,7 @@ body::before {
 }
 
 /* ── Container ── */
-.container { width: min(92%, 1200px); margin-inline: auto; }
+.container { width: min(92%, 1400px); margin-inline: auto; }
 
 /* ── Scrollbar ── */
 ::-webkit-scrollbar { width: 4px; }
@@ -1058,8 +1058,12 @@ footer {
 /* 3D hero background */
 .hero-3d { position:absolute; inset:0; z-index:0; }
 .hero-shade { position:absolute; inset:0; z-index:0; pointer-events:none; background: linear-gradient(90deg, rgba(10,10,15,0.72) 0%, rgba(10,10,15,0.45) 32%, rgba(10,10,15,0) 55%); }
-.hero-right { display:none; }
+.contact-card { margin-bottom: 28px; }
 .hero-3d canvas { width:100% !important; height:100% !important; display:block; }
-@media (max-width: 1024px) { .hero-shade { background: linear-gradient(180deg, rgba(10,10,15,0) 0%, rgba(10,10,15,0.15) 30%, rgba(10,10,15,0.6) 55%, rgba(10,10,15,0.75) 100%); } }
+@media (max-width: 1024px) {
+  .hero-shade { background: linear-gradient(180deg, rgba(10,10,15,0) 0%, rgba(10,10,15,0) 22%, rgba(10,10,15,0.55) 45%, rgba(10,10,15,0.75) 100%); }
+  .hero-inner { padding-top: 28vw; }
+}
+@media (max-width: 560px) { .hero-inner { padding-top: 34vw; } }
 /* contact form status */
 .form-status { min-height:20px; font-size:14px; margin-top:4px; }

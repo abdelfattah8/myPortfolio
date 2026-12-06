@@ -287,14 +287,17 @@ function initWorkstation(host, THREE) {
       L.tile = 0.82;
       lookY = 1.15;
     } else {
-      // laptop fills ~82% of the width near the top; tiles fall behind the text below
-      const visibleW = 3.6 / 0.82;
+      // tall screens: laptop at the top (~74% of the width on phones, ~56% on tablets),
+      // the hero text starts over its lower half, tiles fall behind the text below
+      const frac = w < 560 ? 0.74 : 0.56;
+      const visibleW = 3.6 / frac;
       dist = visibleW / (2 * tanHalf * aspect);
       const vh = 2 * dist * tanHalf, vw = vh * aspect;
+      const lapPx = 0.7 * frac * w, yc = 64 + lapPx / 2;
+      lookY = 1.0 - (h / 2 - yc) * (vh / h);
       L.offsetX = 0;
-      L.orbitX = vw * 0.42; L.orbitZ = 1.8;
-      lookY = 1.15 - vh * 0.2;
-      L.hMin = lookY - vh * 0.42; L.hMax = 1.15 + vh * 0.12;
+      L.orbitX = vw * 0.42; L.orbitZ = 1.6;
+      L.hMin = lookY - vh * 0.45; L.hMax = lookY + vh * 0.4;
       L.tile = 0.8;
     }
     camera.position.set(0, 3.0 + (lookY - 1.15), dist);
