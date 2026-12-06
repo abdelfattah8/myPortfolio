@@ -320,7 +320,8 @@ nav.scrolled {
 }
 
 .hero-card {
-  background: var(--bg2);
+  background: rgba(14,14,20,0.6);
+  backdrop-filter: blur(4px);
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 32px;
@@ -1066,6 +1067,12 @@ footer {
   .footer-inner { flex-direction: column; align-items: center; text-align: center; }
   section { padding: 56px 0; }
 }
+/* 3D hero background */
+.hero-3d { position:absolute; top:50%; left:50%; width:110%; height:120%; transform:translate(-50%,-50%); z-index:0; opacity:.9; }
+.hero-3d canvas { width:100% !important; height:100% !important; display:block; }
+@media (max-width: 900px) { .hero-3d { width:140%; height:100%; opacity:.35; } }
+/* contact form status */
+.form-status { min-height:20px; font-size:14px; margin-top:4px; }
 </style>
 </head>
 <body>
@@ -1097,6 +1104,7 @@ footer {
   <div class="hero-grid"></div>
   <div class="hero-blob1"></div>
   <div class="hero-blob2"></div>
+  <div class="hero-3d" id="hero3d" aria-hidden="true"></div>
   <div class="container hero-inner">
 
     <div class="hero-left">
@@ -1586,19 +1594,20 @@ footer {
         <form class="contact-form" id="contactForm">
           <div class="form-field">
             <label>Your Name</label>
-            <input type="text" placeholder="Ahmed Mohamed" required>
+            <input type="text" name="name" placeholder="Ahmed Mohamed" required>
           </div>
           <div class="form-field">
             <label>Email Address</label>
-            <input type="email" placeholder="ahmed@company.com" required>
+            <input type="email" name="email" placeholder="ahmed@company.com" required>
           </div>
           <div class="form-field">
             <label>Message</label>
-            <textarea placeholder="Tell me about your project…" required></textarea>
+            <textarea name="message" placeholder="Tell me about your project…" required></textarea>
           </div>
           <button type="submit" class="form-submit" id="submitBtn">
             Send Message →
           </button>
+          <p class="form-status" id="formStatus" aria-live="polite"></p>
         </form>
       </div>
     </div>
@@ -1618,6 +1627,7 @@ footer {
   </div>
 </footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r160/three.min.js"></script>
 <script>
 // ── Custom Cursor ──
 const cursor = document.getElementById('cursor');
@@ -1669,17 +1679,185 @@ const revealObs = new IntersectionObserver(entries => {
 revealEls.forEach(el => revealObs.observe(el));
 
 // ── Contact form ──
-document.getElementById('contactForm').addEventListener('submit', e => {
+// Messages are delivered through a form service. Put your endpoint here (free):
+//  • Web3Forms: FORM_ENDPOINT = 'https://api.web3forms.com/submit' and WEB3FORMS_KEY = your access key
+//  • Formspree: FORM_ENDPOINT = 'https://formspree.io/f/your-id' (leave WEB3FORMS_KEY empty)
+// Until it is set, the form opens the visitor's email app with the message filled in.
+const FORM_ENDPOINT = '';
+const WEB3FORMS_KEY = '';
+const CONTACT_EMAIL = 'abdelfattahgamal385@gmail.com';
+
+document.getElementById('contactForm').addEventListener('submit', async e => {
   e.preventDefault();
+  const form = e.target;
   const btn = document.getElementById('submitBtn');
-  btn.textContent = 'Message Sent ✓';
-  btn.style.background = '#10b981';
-  setTimeout(() => {
+  const status = document.getElementById('formStatus');
+  const name = form.elements.namedItem('name').value.trim();
+  const email = form.elements.namedItem('email').value.trim();
+  const message = form.elements.namedItem('message').value.trim();
+  const show = (text, ok) => { status.textContent = text; status.style.color = ok ? '#10b981' : '#f87171'; };
+
+  if (!FORM_ENDPOINT) {
+    const body = encodeURIComponent(message + '\n\n— ' + name + ' (' + email + ')');
+    const subject = encodeURIComponent('Portfolio message from ' + name);
+    window.location.href = 'mailto:' + CONTACT_EMAIL + '?subject=' + subject + '&body=' + body;
+    show('Opening your email app…', true);
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+  try {
+    const payload = { name, email, message, subject: 'New message from portfolio' };
+    if (WEB3FORMS_KEY) payload.access_key = WEB3FORMS_KEY;
+    const res = await fetch(FORM_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.success === false) throw new Error('send failed');
+    show('Message sent ✓ Thanks, I will get back to you soon.', true);
+    form.reset();
+  } catch (err) {
+    show('Could not send right now. Please email me directly.', false);
+  } finally {
+    btn.disabled = false;
     btn.textContent = 'Send Message →';
-    btn.style.background = '';
-    e.target.reset();
-  }, 3000);
+  }
 });
+
+// ── 3D hero scene: a spinning globe of code cards (drag to spin, hover to highlight) ──
+(function () {
+  const host = document.getElementById('hero3d');
+  if (!host || !window.THREE) return;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const labels = [
+    ['React', 'const App = () => <Hero />'], ['Odoo ERP', 'class SaleOrder(models.Model):'],
+    ['Python', 'def build(stack): return stack'], ['JavaScript', 'const x = await fetch(api)'],
+    ['Firebase', 'db.collection("msgs").add()'], ['Playwright', 'await page.click("#send")'],
+    ['HTML / CSS', 'display: grid; gap: 60px;'], ['Git', 'git push origin main'],
+    ['Node.js', 'app.listen(3000)'], ['SQL', 'SELECT * FROM orders'],
+    ['Three.js', 'new THREE.Scene()'], ['REST API', 'GET /api/projects'],
+    ['Bootstrap', '<div class="container">'], ['Pandas', 'df.groupby("region").sum()'],
+    ['Vercel', 'vercel --prod'], ['Odoo XML', '<record model="ir.ui.view">'],
+    ['React Hooks', 'const [open, setOpen] = useState()'], ['Docker', 'docker compose up -d'],
+    ['Auth', 'if (!user) redirect("/login")'], ['Testing', 'expect(total).toBe(42)']
+  ];
+
+  const ACCENT = '#e8ff47', CYAN = '#47c8ff', BG = '#0d0d14';
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+  camera.position.set(0, 0, 10);
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  host.appendChild(renderer.domElement);
+
+  const globe = new THREE.Group();
+  scene.add(globe);
+
+  // faint wireframe sphere for depth
+  globe.add(new THREE.Mesh(new THREE.SphereGeometry(3.05, 32, 24),
+    new THREE.MeshBasicMaterial({ color: CYAN, wireframe: true, transparent: true, opacity: 0.06 })));
+
+  function cardTexture(title, code) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 320;
+    const x = c.getContext('2d');
+    x.fillStyle = BG; x.fillRect(0, 0, 512, 320);
+    x.strokeStyle = ACCENT; x.lineWidth = 6; x.strokeRect(3, 3, 506, 314);
+    x.fillStyle = ACCENT; x.font = 'bold 54px Outfit, Arial, sans-serif';
+    x.fillText(title, 36, 92);
+    x.fillStyle = CYAN; x.font = '34px monospace';
+    x.fillText(code, 36, 170);
+    x.fillStyle = 'rgba(255,255,255,0.35)'; x.font = '26px monospace';
+    x.fillText('// abdelfattah.gamal', 36, 270);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  // distribute cards evenly on the sphere (Fibonacci sphere)
+  const N = labels.length, R = 3.1, cards = [];
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i / (N - 1)) * 2;
+    const rad = Math.sqrt(1 - y * y);
+    const th = golden * i;
+    const pos = new THREE.Vector3(Math.cos(th) * rad, y, Math.sin(th) * rad).multiplyScalar(R);
+    const mat = new THREE.MeshBasicMaterial({ map: cardTexture(labels[i][0], labels[i][1]), transparent: true, opacity: 0.95, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.66), mat);
+    mesh.position.copy(pos);
+    mesh.lookAt(pos.clone().multiplyScalar(2));
+    mesh.userData.base = 1;
+    globe.add(mesh);
+    cards.push(mesh);
+  }
+
+  // drag to spin with momentum
+  let dragging = false, lastX = 0, lastY = 0, vx = 0, vy = 0;
+  const onDown = e => { dragging = true; lastX = e.clientX; lastY = e.clientY; host.style.cursor = 'grabbing'; };
+  const onUp = () => { dragging = false; host.style.cursor = 'grab'; };
+  const onMove = e => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    vy = dx * 0.0025; vx = dy * 0.0015;
+    globe.rotation.y += vy; globe.rotation.x += vx;
+    lastX = e.clientX; lastY = e.clientY;
+  };
+  host.style.pointerEvents = 'auto';
+  host.style.cursor = 'grab';
+  host.addEventListener('pointerdown', onDown);
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointermove', onMove);
+
+  // hover highlight
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let hovered = null;
+  host.addEventListener('pointermove', e => {
+    const r = host.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(cards, false)[0];
+    hovered = hit ? hit.object : null;
+  });
+
+  function resize() {
+    const w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  let visible = true;
+  new IntersectionObserver(en => { visible = en[0].isIntersecting; }).observe(host);
+
+  const speed = reduceMotion ? 0.15 : 1;
+  function frame() {
+    requestAnimationFrame(frame);
+    if (!visible) return;
+    if (!dragging) {
+      // momentum decays, then a gentle auto-rotation resumes
+      vy *= 0.95; vx *= 0.95;
+      globe.rotation.y += 0.0025 * speed + vy;
+      globe.rotation.x += vx;
+      globe.rotation.x = Math.max(-0.6, Math.min(0.6, globe.rotation.x));
+    }
+    cards.forEach(c => {
+      const target = c === hovered ? 1.18 : 1;
+      c.scale.lerp(new THREE.Vector3(target, target, target), 0.15);
+      // cards on the back are dimmer for depth
+      const facing = c.getWorldPosition(new THREE.Vector3()).z > 0 ? 1 : 0.45;
+      c.material.opacity = 0.35 + 0.6 * facing;
+    });
+    renderer.render(scene, camera);
+  }
+  frame();
+})();
 
 // ── Active nav on scroll ──
 const sections = document.querySelectorAll('section[id], header[id]');
